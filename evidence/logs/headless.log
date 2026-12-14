@@ -1,0 +1,4 @@
+﻿[.] module C:\Aether\probes\probe.dll
+[.] started pid 1364
+[inject] [map] loader boot: posted +16ms, load 0xFFFFFFFF, start 0x00000000, base 0x0, 8016ms
+[!!] loader boot: posted +16ms, load 0xFFFFFFFF, start 0x00000000, base 0x0, 8016ms

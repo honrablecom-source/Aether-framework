@@ -1,0 +1,354 @@
+<Window x:Class="volt.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:core="clr-namespace:volt.Core"
+        xmlns:views="clr-namespace:volt.Views"
+        xmlns:wv2="clr-namespace:Microsoft.Web.WebView2.Wpf;assembly=Microsoft.Web.WebView2.Wpf"
+        Title="Volt - 1.0.27" Width="1310" Height="861" MinWidth="820" MinHeight="520"
+        WindowStyle="None" ResizeMode="CanResize" WindowStartupLocation="CenterScreen"
+        Background="{DynamicResource Bg.Base}" Foreground="{DynamicResource Text.Primary}"
+        FontFamily="{StaticResource UiFont}" FontSize="12"
+        UseLayoutRounding="True" SnapsToDevicePixels="True" TextOptions.TextFormattingMode="Ideal">
+
+    <WindowChrome.WindowChrome>
+        <WindowChrome CaptionHeight="31" ResizeBorderThickness="6" GlassFrameThickness="0,0,0,1"
+                      CornerRadius="0" UseAeroCaptionButtons="False"/>
+    </WindowChrome.WindowChrome>
+
+    <Grid x:Name="Root" Margin="1" RenderOptions.ClearTypeHint="Enabled" TextOptions.TextRenderingMode="ClearType">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="31"/>
+            <RowDefinition Height="1"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- ================= Title bar ================= -->
+        <Grid Background="{DynamicResource Bg.Title}">
+            <Viewbox Width="12" Height="15" Margin="17,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" Stretch="Uniform">
+                <Canvas Width="915" Height="1131">
+                    <Path Data="M347,328 L548,808 L363,657 L0,1131 Z" Fill="{DynamicResource Logo.Primary}"/>
+                    <Path Data="M367,309 L559,461 L915,0 L571,803 Z" Fill="{DynamicResource Logo.Secondary}"/>
+                </Canvas>
+            </Viewbox>
+            <TextBlock x:Name="TitleText" Text="Volt - 1.0.27" HorizontalAlignment="Center" VerticalAlignment="Center"
+                       Foreground="{DynamicResource Text.Muted}" FontSize="12"/>
+            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                <Button x:Name="MinButton" Style="{StaticResource CaptionButton}" Click="Minimize_Click" ToolTip="Minimize">
+                    <core:Icon Kind="win-min" Size="15" StrokeThickness="2"/>
+                </Button>
+                <Button x:Name="MaxButton" Style="{StaticResource CaptionButton}" Click="Maximize_Click" ToolTip="Maximize">
+                    <core:Icon x:Name="MaxGlyph" Kind="win-max" Size="15" StrokeThickness="2"/>
+                </Button>
+                <Button x:Name="CloseButton" Style="{StaticResource CloseCaptionButton}" Click="Close_Click" ToolTip="Close">
+                    <core:Icon Kind="win-close" Size="15" StrokeThickness="2"/>
+                </Button>
+            </StackPanel>
+        </Grid>
+        <Border Grid.Row="1" Background="{DynamicResource Border.Title}"/>
+
+        <Grid Grid.Row="2">
+            <!-- ================= Workbench ================= -->
+            <Grid x:Name="Workbench">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition x:Name="SidebarCol" Width="255" MinWidth="0" MaxWidth="520"/>
+                    <ColumnDefinition x:Name="SplitCol" Width="6"/>
+                    <ColumnDefinition Width="*" MinWidth="360"/>
+                </Grid.ColumnDefinitions>
+
+                <!-- Sidebar -->
+                <Grid x:Name="Sidebar" Background="{DynamicResource Bg.Base}" ClipToBounds="True">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="38"/>
+                        <RowDefinition Height="37"/>
+                        <RowDefinition Height="1"/>
+                        <RowDefinition Height="45"/>
+                        <RowDefinition Height="1"/>
+                        <RowDefinition Height="*"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- activity icons -->
+                    <StackPanel Orientation="Horizontal" Margin="6,0,0,0" VerticalAlignment="Center">
+                        <Button Style="{StaticResource GhostButton}" Width="28" Height="28" Click="Home_Click" ToolTip="Home">
+                            <core:Icon Kind="home" Size="14"/>
+                        </Button>
+                        <Button x:Name="InstancesButton" Style="{StaticResource GhostButton}" Width="28" Height="28" Click="Instances_Click" ToolTip="Instances">
+                            <core:Icon Kind="users" Size="14"/>
+                        </Button>
+                        <Button Style="{StaticResource GhostButton}" Width="28" Height="28" Click="Account_Click" ToolTip="Account">
+                            <core:Icon Kind="user-circle" Size="14"/>
+                        </Button>
+                        <Button Style="{StaticResource GhostButton}" Width="28" Height="28" Click="Settings_Click" ToolTip="Settings">
+                            <core:Icon Kind="settings" Size="14"/>
+                        </Button>
+                    </StackPanel>
+                    <Button Style="{StaticResource GhostButton}" Width="28" Height="28" HorizontalAlignment="Right" Margin="0,0,6,0"
+                            Click="CollapseSidebar_Click" ToolTip="Hide sidebar (Ctrl+B)">
+                        <core:Icon Kind="chevron-left" Size="20" StrokeThickness="1.3"/>
+                    </Button>
+
+                    <!-- explorer header -->
+                    <TextBlock x:Name="ExplorerTitle" Grid.Row="1" Text="Explorer" Margin="11,0,0,1" VerticalAlignment="Center"
+                               FontSize="12.5" FontWeight="SemiBold" Foreground="{DynamicResource Text.Secondary}"/>
+                    <StackPanel x:Name="ExplorerActions" Grid.Row="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,9,0">
+                        <Button Style="{StaticResource GhostButton}" Width="24" Height="24" Margin="0,0,7,0" Click="Refresh_Click" ToolTip="Refresh">
+                            <core:Icon Kind="refresh" Size="15" StrokeThickness="1.5"/>
+                        </Button>
+                        <Button x:Name="FoldersButton" Style="{StaticResource GhostButton}" Height="24" Padding="4,0" Click="Folders_Click" ToolTip="View">
+                            <StackPanel Orientation="Horizontal">
+                                <core:Icon Kind="folder-open" Size="14" StrokeThickness="1.6" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="FoldersText" Text="Folders" Margin="5,0,0,1" FontSize="12.5" VerticalAlignment="Center" Foreground="{DynamicResource Text.Muted}"/>
+                                <core:Icon Kind="chevron-down" Size="16" StrokeThickness="1.3" Margin="3,1,0,0" VerticalAlignment="Center"/>
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+                    <Border Grid.Row="2" Background="{DynamicResource Border}"/>
+
+                    <!-- search -->
+                    <Border Grid.Row="3" Style="{StaticResource FieldBorder}" Margin="7,7,7,7" CornerRadius="6">
+                        <Grid>
+                            <core:Icon Kind="search" Size="14" StrokeThickness="1.6" HorizontalAlignment="Left" Margin="8,0,0,0"
+                                       VerticalAlignment="Center" Foreground="{DynamicResource Text.Faint}"/>
+                            <TextBox x:Name="ExplorerSearch" Style="{StaticResource BareTextBox}" Tag="Search" FontSize="12.5"
+                                     Margin="26,0,8,0" TextChanged="ExplorerSearch_TextChanged"/>
+                        </Grid>
+                    </Border>
+                    <Border Grid.Row="4" Background="{DynamicResource Border}"/>
+
+                    <!-- script sections / instances -->
+                    <ScrollViewer Grid.Row="5" Style="{StaticResource OverlayScroll}" VerticalScrollBarVisibility="Auto">
+                        <StackPanel>
+                            <StackPanel x:Name="ExplorerSections">
+                                <views:ScriptSection x:Name="ScriptsSection" Title="Scripts" EmptyText="No scripts"/>
+                                <Border Height="1" Background="{DynamicResource Border}" Margin="0,5,0,0"/>
+                                <views:ScriptSection x:Name="AutoExecSection" Title="Auto Execution" EmptyText="No auto-execution files"/>
+                            </StackPanel>
+                            <StackPanel x:Name="InstancesSection" Visibility="Collapsed">
+                                <Grid Height="35">
+                                    <TextBlock Text="Instances" Margin="12,0,0,0" VerticalAlignment="Center" FontWeight="SemiBold"/>
+                                </Grid>
+                                <Border x:Name="NoInstancesBox" Height="32" Margin="9,0" CornerRadius="6" BorderThickness="1" BorderBrush="{DynamicResource Border}">
+                                    <TextBlock Text="No instances connected" Margin="8,0" VerticalAlignment="Center" Foreground="{DynamicResource Text.Faint}"/>
+                                </Border>
+                                <ItemsControl x:Name="InstanceList" Margin="6,0"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </ScrollViewer>
+                </Grid>
+
+                <!-- Sidebar splitter: border | gap | border -->
+                <GridSplitter x:Name="SideSplitter" Grid.Column="1" Width="6" HorizontalAlignment="Stretch" ResizeBehavior="PreviousAndNext"
+                              Focusable="False" Cursor="SizeWE" DragCompleted="SideSplitter_DragCompleted">
+                    <GridSplitter.Template>
+                        <ControlTemplate TargetType="GridSplitter">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="1"/>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="1"/>
+                                </Grid.ColumnDefinitions>
+                                <Border Background="{DynamicResource Border}"/>
+                                <Border Grid.Column="1" Background="{DynamicResource Bg.Deep}"/>
+                                <Border Grid.Column="2" Background="{DynamicResource Border}"/>
+                            </Grid>
+                        </ControlTemplate>
+                    </GridSplitter.Template>
+                </GridSplitter>
+
+                <!-- Main area -->
+                <Grid x:Name="MainArea" Grid.Column="2" Background="{DynamicResource Bg.Base}">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="40"/>
+                        <RowDefinition Height="*" MinHeight="120"/>
+                        <RowDefinition x:Name="PanelSplitRow" Height="5"/>
+                        <RowDefinition x:Name="PanelRow" Height="199" MinHeight="32"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- tab strip -->
+                    <Border BorderThickness="0,0,0,1" BorderBrush="{DynamicResource Border.Alt}"/>
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="ExpandSidebarButton" Style="{StaticResource GhostButton}" Width="28" Height="28" Margin="6,0,2,1"
+                                Visibility="Collapsed" Click="CollapseSidebar_Click" ToolTip="Show sidebar (Ctrl+B)">
+                            <core:Icon Kind="chevron-right" Size="20" StrokeThickness="1.3"/>
+                        </Button>
+                        <ScrollViewer x:Name="TabScroller" Grid.Column="1" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled"
+                                      PreviewMouseWheel="TabScroller_PreviewMouseWheel">
+                            <StackPanel Orientation="Horizontal">
+                                <StackPanel x:Name="TabStrip" Orientation="Horizontal"/>
+                                <Button Style="{StaticResource GhostButton}" Width="25" Height="24" Margin="7,0,0,1" VerticalAlignment="Center"
+                                        BorderThickness="1" BorderBrush="{DynamicResource Border}" Click="NewTab_Click" ToolTip="New tab (Ctrl+N)">
+                                    <core:Icon Kind="plus" Size="14" StrokeThickness="1.5"/>
+                                </Button>
+                            </StackPanel>
+                        </ScrollViewer>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,7,1">
+                            <Border x:Name="AttachBadge" Height="22" Padding="8,0" Margin="0,0,8,0" CornerRadius="4"
+                                    BorderThickness="1" BorderBrush="{DynamicResource Border.Alt}" Background="{DynamicResource Bg.Editor}"
+                                    VerticalAlignment="Center" AutomationProperties.Name="AttachBadge"
+                                    ToolTip="Engine link state">
+                                <StackPanel Orientation="Horizontal">
+                                    <Ellipse x:Name="AttachDot" Width="6" Height="6" Fill="{DynamicResource Danger}" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="AttachText" Text="Detached" Margin="6,0,0,1" FontSize="11" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+                            <Button x:Name="LaunchButton" Style="{StaticResource GhostButton}" Height="27" Padding="9,0" Margin="0,0,6,0"
+                                    AutomationProperties.Name="LaunchClient"
+                                    Click="Launch_Click" ToolTip="Launch Roblox, patch it, and inject the engine">
+                                <StackPanel Orientation="Horizontal">
+                                    <core:Icon Kind="play-outline" Size="15" VerticalAlignment="Center"/>
+                                    <TextBlock x:Name="LaunchText" Text="Launch" Margin="5,0,0,1" FontSize="12" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button x:Name="DebugButton" Style="{StaticResource GhostButton}" Height="27" Padding="9,0" Margin="0,0,6,0"
+                                    AutomationProperties.Name="DebugScript"
+                                    Click="Debug_Click" ToolTip="Decompile every script in the game to your workspace">
+                                <StackPanel Orientation="Horizontal">
+                                    <core:Icon Kind="square-code" Size="15" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Debug" Margin="5,0,0,1" FontSize="12" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                            <Button Style="{StaticResource RunButton}" Width="61" Height="27"
+                                    AutomationProperties.Name="RunScript"
+                                    HorizontalContentAlignment="Left" Click="Run_Click" ToolTip="Run script">
+                                <StackPanel Orientation="Horizontal" Margin="9,0,0,0">
+                                    <core:Icon Kind="play" Size="16" VerticalAlignment="Center"/>
+                                    <TextBlock Text="Run" Margin="4,0,0,1" FontSize="12" VerticalAlignment="Center"/>
+                                </StackPanel>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- editor area -->
+                    <Grid Grid.Row="1" Background="{DynamicResource Bg.Editor}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="28"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <StackPanel x:Name="Breadcrumb" Orientation="Horizontal" Margin="18,0,0,0" VerticalAlignment="Center">
+                            <core:Icon Kind="square-code" Size="14" StrokeThickness="1.7" VerticalAlignment="Center" Foreground="{DynamicResource Text.Secondary}"/>
+                            <TextBlock x:Name="BreadcrumbText" Text="" Margin="3,0,0,1" FontSize="12.5" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <wv2:WebView2 x:Name="EditorView" Grid.Row="1" DefaultBackgroundColor="#131313"/>
+                        <views:HomeView x:Name="HomePage" Grid.RowSpan="2" Visibility="Collapsed"/>
+                    </Grid>
+
+                    <!-- panel splitter: border | gap | border -->
+                    <GridSplitter x:Name="PanelSplitter" Grid.Row="2" Height="5" HorizontalAlignment="Stretch" VerticalAlignment="Stretch"
+                                  ResizeBehavior="PreviousAndNext" Focusable="False" Cursor="SizeNS" DragCompleted="PanelSplitter_DragCompleted">
+                        <GridSplitter.Template>
+                            <ControlTemplate TargetType="GridSplitter">
+                                <Grid>
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="1"/>
+                                        <RowDefinition Height="*"/>
+                                        <RowDefinition Height="1"/>
+                                    </Grid.RowDefinitions>
+                                    <Border Background="{DynamicResource Border}"/>
+                                    <Border Grid.Row="1" Background="{DynamicResource Bg.Deep}"/>
+                                    <Border Grid.Row="2" Background="{DynamicResource Border.Panel}"/>
+                                </Grid>
+                            </ControlTemplate>
+                        </GridSplitter.Template>
+                    </GridSplitter>
+
+                    <!-- terminals panel -->
+                    <Grid Grid.Row="3" Background="{DynamicResource Bg.Base}">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="31"/>
+                            <RowDefinition Height="1"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBlock Text="Terminals" Margin="9,0,0,1" VerticalAlignment="Center" FontSize="11.5"/>
+                        <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" Margin="10,0,8,0">
+                            <StackPanel x:Name="TerminalTabs" Orientation="Horizontal" VerticalAlignment="Center"/>
+                        </ScrollViewer>
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,9,0">
+                            <Border Style="{StaticResource FieldBorder}" Width="140" Height="24" Margin="0,0,6,0" Background="{DynamicResource Bg.Editor}">
+                                <Grid>
+                                    <core:Icon Kind="search" Size="14" StrokeThickness="1.6" HorizontalAlignment="Left" Margin="8,0,0,0"
+                                               VerticalAlignment="Center" Foreground="{DynamicResource Text.Faint}"/>
+                                    <TextBox x:Name="TerminalSearch" Style="{StaticResource BareTextBox}" Tag="Search..." FontSize="11"
+                                             Margin="23,0,6,0" TextChanged="TerminalSearch_TextChanged"/>
+                                </Grid>
+                            </Border>
+                            <Button x:Name="FilterButton" Style="{StaticResource GhostButton}" Width="22" Height="22" Click="TerminalFilter_Click" ToolTip="Filter">
+                                <core:Icon Kind="filter" Size="12" StrokeThickness="1.8"/>
+                            </Button>
+                            <Button x:Name="CopyAllButton" Style="{StaticResource GhostButton}" Width="22" Height="22" Click="TerminalCopyAll_Click"
+                                    AutomationProperties.Name="Copy all" AutomationProperties.AutomationId="TerminalCopyAll"
+                                    ToolTip="Copy everything in the terminal (Ctrl+Shift+C)">
+                                <core:Icon Kind="copy" Size="12" StrokeThickness="1.8"/>
+                            </Button>
+                            <Button Style="{StaticResource GhostButton}" Width="22" Height="22" Click="TerminalPopOut_Click" ToolTip="Open in new window">
+                                <core:Icon Kind="external" Size="12" StrokeThickness="1.8"/>
+                            </Button>
+                            <Button Style="{StaticResource GhostButton}" Width="22" Height="22" Click="TerminalClear_Click" ToolTip="Clear terminal">
+                                <core:Icon Kind="trash" Size="12" StrokeThickness="1.8"/>
+                            </Button>
+                            <Button x:Name="DisconnectButton" Style="{StaticResource GhostButton}" Width="22" Height="22" Click="TerminalDisconnect_Click"
+                                    ToolTip="Disconnect instance" IsEnabled="False">
+                                <core:Icon Kind="ban" Size="12" StrokeThickness="1.8"/>
+                            </Button>
+                            <Button Style="{StaticResource GhostButton}" Width="22" Height="22" Click="TogglePanel_Click" ToolTip="Toggle panel">
+                                <core:Icon x:Name="PanelChevron" Kind="chevron-up" Size="15" StrokeThickness="1.6"/>
+                            </Button>
+                        </StackPanel>
+                        <Border Grid.Row="1" Grid.ColumnSpan="3" Background="{DynamicResource Border.Alt}"/>
+
+                        <Grid Grid.Row="2" Grid.ColumnSpan="3">
+                            <StackPanel x:Name="TerminalEmpty" HorizontalAlignment="Center" Margin="0,35,0,0">
+                                <TextBlock Text="No terminals available" HorizontalAlignment="Center" FontFamily="{StaticResource MonoFont}"
+                                           FontSize="12" Foreground="{DynamicResource Text.Faint}"/>
+                                <TextBlock Text="Terminals are created automatically when instances connect" HorizontalAlignment="Center"
+                                           Margin="0,6,0,0" FontFamily="{StaticResource MonoFont}" FontSize="10.5" Foreground="{DynamicResource Text.Faint}"/>
+                            </StackPanel>
+                            <core:ConsoleView x:Name="TerminalOutput" Visibility="Collapsed" Padding="9,6"
+                                              Background="Transparent" BorderThickness="0"
+                                              SelectionBrush="{DynamicResource Bg.Selected}" SelectionOpacity="0.45"
+                                              VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled"
+                                              FontFamily="{Binding DataContext.TerminalFont, RelativeSource={RelativeSource AncestorType=Window}}"
+                                              FontSize="{Binding DataContext.TerminalFontSize, RelativeSource={RelativeSource AncestorType=Window}}"
+                                              ClearRequested="TerminalClearRequested"/>
+                        </Grid>
+                    </Grid>
+                </Grid>
+
+                <!-- Status bar -->
+                <Border x:Name="StatusBar" Grid.Row="1" Grid.ColumnSpan="3" Height="24" BorderThickness="0,1,0,0"
+                        BorderBrush="{DynamicResource Border}" Background="{DynamicResource Bg.Base}">
+                    <Grid TextElement.Foreground="{DynamicResource Text.Secondary}" TextElement.FontSize="11">
+                        <StackPanel Orientation="Horizontal" Margin="7,0,0,0" VerticalAlignment="Center">
+                            <core:Icon Kind="code" Size="13" StrokeThickness="1.7" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="StatusFile" Margin="4,0,0,1" VerticalAlignment="Center"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,6,0" VerticalAlignment="Center">
+                            <TextBlock x:Name="StatusCursor" Text="Ln 1, Col 1" Margin="0,0,0,1" Cursor="Hand"/>
+                            <TextBlock x:Name="StatusSpaces" Text="Spaces: 4" Margin="11,0,0,1" Cursor="Hand" MouseLeftButtonUp="StatusSpaces_Click"/>
+                            <TextBlock Text="UTF-8" Margin="10,0,0,1"/>
+                            <TextBlock Text="Luau" Margin="10,0,0,1"/>
+                            <Ellipse x:Name="StatusDot" Width="7" Height="7" Margin="11,0,0,0" Fill="{DynamicResource Danger}" VerticalAlignment="Center"/>
+                            <TextBlock x:Name="StatusInstance" Text="No instance" Margin="7,0,0,1"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- ================= Full pages ================= -->
+            <views:AccountView x:Name="AccountPage" Visibility="Collapsed"/>
+            <views:SettingsView x:Name="SettingsPage" Visibility="Collapsed"/>
+        </Grid>
+    </Grid>
+</Window>

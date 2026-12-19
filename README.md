@@ -118,6 +118,7 @@ docs/            the writeups
 src/             executor sources (injector, app, UI, offsets)
 src/module/      module entry points (AetherStart, crash handler, globals)
 src/proxy/       the DLL-proxy attempt and its deploy/revert scripts
+volt/            the shipping front end — WPF/Monaco source and built output
 probes/          standalone programs that prove each primitive in isolation
 evidence/logs/   raw output from the runs described above
 tools/           build and offset pipelines

@@ -1,0 +1,217 @@
+<UserControl x:Class="volt.Views.AccountView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:core="clr-namespace:volt.Core"
+             Background="{DynamicResource Bg.Deep}" FontSize="11">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="38"/>
+            <RowDefinition Height="1"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- header -->
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <Button Style="{StaticResource GhostButton}" Width="28" Height="28" Margin="9,0,0,0" Click="Back_Click" ToolTip="Back">
+                <core:Icon Kind="chevron-left" Size="20" StrokeThickness="1.3"/>
+            </Button>
+            <TextBlock Text="Account" Margin="9,0,0,1" FontSize="14" FontWeight="SemiBold" VerticalAlignment="Center"
+                       Foreground="{DynamicResource Text.Primary}"/>
+        </StackPanel>
+        <Border Grid.Row="1" Background="{DynamicResource Border.Alt}"/>
+
+        <Border Grid.Row="2" Style="{StaticResource Card}" Margin="11,10,10,10">
+            <ScrollViewer Style="{StaticResource OverlayScroll}" VerticalScrollBarVisibility="Auto">
+                <StackPanel>
+                    <!-- profile -->
+                    <Grid Height="77">
+                        <Border Width="42" Height="42" Margin="15,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center" CornerRadius="6"
+                                Background="{DynamicResource Bg.Button}" BorderBrush="{DynamicResource Border.Strong}" BorderThickness="1">
+                            <TextBlock x:Name="AvatarText" Text="K" FontSize="14" FontWeight="SemiBold" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                       Foreground="{DynamicResource Text.Bright}" Margin="0,0,0,1"/>
+                        </Border>
+                        <StackPanel Margin="70,0,0,0" VerticalAlignment="Center">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock x:Name="UserName" Text="" FontSize="14" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}"/>
+                                <TextBlock x:Name="UserEmail" Text="" Margin="9,0,0,0" FontSize="13" VerticalAlignment="Center" Cursor="Hand"
+                                           Foreground="{DynamicResource Text.Secondary}" MouseLeftButtonUp="Email_Click"/>
+                            </StackPanel>
+                            <StackPanel Orientation="Horizontal" Margin="0,5,0,0">
+                                <Border Style="{StaticResource Badge}" Height="18">
+                                    <TextBlock x:Name="RoleText" Text="User" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource Text.Bright}" VerticalAlignment="Center"/>
+                                </Border>
+                                <TextBlock x:Name="MemberSince" Margin="8,0,0,1" VerticalAlignment="Center" Foreground="{DynamicResource Text.Muted}"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </Grid>
+                    <Border Height="1" Background="{DynamicResource Border}"/>
+
+                    <!-- licenses header -->
+                    <Grid Height="50">
+                        <core:Icon Kind="ticket" Size="17" StrokeThickness="1.5" Margin="11,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource Text.Secondary}"/>
+                        <StackPanel Margin="37,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="Licenses" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}"/>
+                            <TextBlock Text="Subscription and claimed keys" Margin="0,1,0,0" Foreground="{DynamicResource Text.Secondary}"/>
+                        </StackPanel>
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,0,11,0" VerticalAlignment="Center">
+                            <Border Style="{StaticResource FieldBorder}" Width="456" Height="36" CornerRadius="6">
+                                <TextBox x:Name="KeyInput" Style="{StaticResource BareTextBox}" Tag="Enter license key" FontSize="13" Margin="10,0"
+                                         TextChanged="KeyInput_TextChanged" KeyDown="KeyInput_KeyDown"/>
+                            </Border>
+                            <Button x:Name="ClaimButton" Margin="8,0,0,0" Width="56" Height="36" Click="Claim_Click" IsEnabled="False">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource BadgeButton}">
+                                        <Setter Property="Padding" Value="0"/>
+                                        <Style.Triggers>
+                                            <Trigger Property="IsEnabled" Value="False">
+                                                <Setter Property="Background" Value="#1D1D1D"/>
+                                                <Setter Property="BorderBrush" Value="{DynamicResource Border.Alt}"/>
+                                                <Setter Property="Foreground" Value="{DynamicResource Text.Disabled}"/>
+                                            </Trigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                                <TextBlock Text="Claim" FontSize="12.5" FontWeight="SemiBold"/>
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                    <Border Height="1" Background="{DynamicResource Border}"/>
+                    <TextBlock x:Name="ClaimMessage" Visibility="Collapsed" Margin="15,10,15,0" Foreground="{DynamicResource Text.Secondary}"/>
+
+                    <!-- subscription + claimed keys -->
+                    <Grid Margin="15" Height="242">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="301"/>
+                            <ColumnDefinition Width="15"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource InnerCard}">
+                            <Grid Margin="14,14,14,0">
+                                <StackPanel>
+                                    <TextBlock Text="Volt" FontSize="13.5" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}"/>
+                                    <TextBlock Text="Current subscription" Margin="0,2,0,0" Foreground="{DynamicResource Text.Secondary}"/>
+
+                                    <Border Style="{StaticResource InnerCard}" Height="57" Margin="0,13,0,0">
+                                        <StackPanel Margin="10,0" VerticalAlignment="Center">
+                                            <TextBlock Text="Remaining" FontSize="12" Foreground="{DynamicResource Text.Muted}"/>
+                                            <TextBlock x:Name="RemainingText" Text="—" FontSize="15.5" FontWeight="SemiBold" Margin="0,1,0,0" Foreground="{DynamicResource Text.Primary}"/>
+                                        </StackPanel>
+                                    </Border>
+                                    <Border Style="{StaticResource InnerCard}" Height="43" Margin="0,10,0,0">
+                                        <Grid>
+                                            <core:Icon Kind="calendar" Size="14" StrokeThickness="1.6" Margin="11,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource Text.Secondary}"/>
+                                            <StackPanel Margin="33,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock Text="Started" FontSize="11.5" Foreground="{DynamicResource Text.Muted}"/>
+                                                <TextBlock x:Name="StartedText" Text="—" Foreground="{DynamicResource Text.Primary}"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                    <Border Style="{StaticResource InnerCard}" Height="43" Margin="0,8,0,0">
+                                        <Grid>
+                                            <core:Icon Kind="clock" Size="14" StrokeThickness="1.6" Margin="11,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                                       Foreground="{DynamicResource Text.Secondary}"/>
+                                            <StackPanel Margin="33,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock Text="Ends" FontSize="11.5" Foreground="{DynamicResource Text.Muted}"/>
+                                                <TextBlock x:Name="EndsText" Text="—" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}"/>
+                                            </StackPanel>
+                                        </Grid>
+                                    </Border>
+                                </StackPanel>
+                                <Border x:Name="StatusBadge" Style="{StaticResource Badge}" Height="19" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,1,0,0">
+                                    <TextBlock x:Name="StatusBadgeText" Text="Active" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Text.Bright}" VerticalAlignment="Center"/>
+                                </Border>
+                            </Grid>
+                        </Border>
+
+                        <Border Grid.Column="2" Style="{StaticResource InnerCard}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="37"/>
+                                    <RowDefinition Height="1"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <core:Icon Kind="key" Size="14" StrokeThickness="1.6" Margin="13,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource Text.Secondary}"/>
+                                <TextBlock Text="Claimed keys" Margin="35,0,0,1" VerticalAlignment="Center" FontSize="12" FontWeight="SemiBold"
+                                           Foreground="{DynamicResource Text.Primary}"/>
+                                <Border Style="{StaticResource Badge}" Height="19" HorizontalAlignment="Right" Margin="0,0,13,0" Padding="5,0,5,1">
+                                    <TextBlock x:Name="KeyCount" Text="0" FontSize="11.5" FontWeight="SemiBold" Foreground="{DynamicResource Text.Bright}" VerticalAlignment="Center"/>
+                                </Border>
+                                <Border Grid.Row="1" Background="{DynamicResource Border}"/>
+                                <ScrollViewer Grid.Row="2" Style="{StaticResource OverlayScroll}" VerticalScrollBarVisibility="Auto">
+                                    <StackPanel x:Name="KeyList" Margin="0,8,0,8"/>
+                                </ScrollViewer>
+                                <TextBlock x:Name="NoKeys" Grid.Row="2" Text="No keys claimed yet" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                           Foreground="{DynamicResource Text.Faint}"/>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                    <Border Height="1" Background="{DynamicResource Border}"/>
+
+                    <!-- security -->
+                    <Grid Height="49">
+                        <core:Icon Kind="shield-check" Size="17" StrokeThickness="1.5" Margin="13,0,0,0" HorizontalAlignment="Left" VerticalAlignment="Center"
+                                   Foreground="{DynamicResource Text.Secondary}"/>
+                        <StackPanel Margin="38,0,0,0" VerticalAlignment="Center">
+                            <TextBlock Text="Security" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}"/>
+                            <TextBlock Text="Session and hardware controls" FontSize="11" Foreground="{DynamicResource Text.Secondary}"/>
+                        </StackPanel>
+                    </Grid>
+                    <Grid Margin="15,0,15,15" Height="96">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="8"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+                        <Border Style="{StaticResource InnerCard}">
+                            <Grid Margin="10,0,11,0">
+                                <StackPanel Margin="0,9,0,0">
+                                    <TextBlock Text="Hardware ID reset" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}"/>
+                                    <TextBlock Text="Move your account to a different device." Margin="0,1,0,0" Foreground="{DynamicResource Text.Secondary}"/>
+                                    <Grid Height="4" Margin="0,12,0,0">
+                                        <Border CornerRadius="2" Background="{DynamicResource Progress.Track}"/>
+                                        <Border x:Name="HwidProgress" CornerRadius="2" Background="{DynamicResource Progress.Fill}" HorizontalAlignment="Left" Width="0"/>
+                                    </Grid>
+                                    <TextBlock x:Name="HwidText" Margin="0,9,0,0" FontSize="11" Foreground="{DynamicResource Text.Faint}"/>
+                                </StackPanel>
+                                <Button x:Name="HwidButton" Height="27" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,11,0,0" Click="Hwid_Click">
+                                    <Button.Style>
+                                        <Style TargetType="Button" BasedOn="{StaticResource OutlineButton}">
+                                            <Setter Property="Padding" Value="10,0"/>
+                                            <Style.Triggers>
+                                                <Trigger Property="IsEnabled" Value="False">
+                                                    <Setter Property="Foreground" Value="{DynamicResource Text.Disabled}"/>
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Button.Style>
+                                    <StackPanel Orientation="Horizontal">
+                                        <core:Icon Kind="shield-check" Size="12" StrokeThickness="1.8" VerticalAlignment="Center"/>
+                                        <TextBlock x:Name="HwidButtonText" Text="Reset HWID" Margin="6,0,0,1" FontSize="11" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                        </Border>
+                        <Border Grid.Column="2" Style="{StaticResource InnerCard}">
+                            <Grid Margin="10,0,11,0">
+                                <StackPanel Margin="0,9,0,0">
+                                    <TextBlock Text="Sign out" FontSize="12" FontWeight="SemiBold" Foreground="{DynamicResource Text.Primary}"/>
+                                    <TextBlock Text="End the session on this device" Margin="0,1,0,0" Foreground="{DynamicResource Text.Secondary}"/>
+                                </StackPanel>
+                                <Button Style="{StaticResource DangerButton}" Height="27" Padding="9,0" HorizontalAlignment="Right" VerticalAlignment="Top"
+                                        Margin="0,11,0,0" Click="SignOut_Click">
+                                    <StackPanel Orientation="Horizontal">
+                                        <core:Icon Kind="log-out" Size="12" StrokeThickness="1.8" VerticalAlignment="Center"/>
+                                        <TextBlock Text="Sign Out" Margin="6,0,0,1" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                </Button>
+                            </Grid>
+                        </Border>
+                    </Grid>
+                </StackPanel>
+            </ScrollViewer>
+        </Border>
+    </Grid>
+</UserControl>

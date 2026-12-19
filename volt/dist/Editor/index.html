@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta http-equiv="X-UA-Compatible" content="IE=edge">
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #131313; }
+  #editor { position: absolute; inset: 0; }
+  /* keep the gutter flush with the reference: no focus outline around the editor */
+  .monaco-editor, .monaco-editor .overflow-guard { outline: none !important; }
+  .monaco-editor .margin-view-overlays .cgmr { display: none; }
+</style>
+</head>
+<body>
+<div id="editor"></div>
+<script src="../Monaco/vs/loader.js"></script>
+<script>
+  const host = window.chrome && window.chrome.webview;
+  const post = (msg) => { if (host) host.postMessage(msg); };
+
+  let editor = null;
+  const models = new Map();       // id -> { model, savedVersion, viewState }
+  let activeId = null;
+  let pending = [];
+
+  require.config({ paths: { vs: '../Monaco/vs' } });
+  require(['vs/editor/editor.main'], function () {
+    registerLuau();
+
+    editor = monaco.editor.create(document.getElementById('editor'), {
+      model: null,
+      theme: 'vs-dark',
+      language: 'luau',
+      fontFamily: 'Cascadia Code',
+      fontSize: 14,
+      fontLigatures: false,
+      tabSize: 4,
+      insertSpaces: true,
+      wordWrap: 'off',
+      renderWhitespace: 'selection',
+      minimap: { enabled: true, side: 'right' },
+      cursorStyle: 'line',
+      cursorBlinking: 'blink',
+      automaticLayout: true,
+      glyphMargin: true,
+      folding: true,
+      renderLineHighlight: 'line',
+      bracketPairColorization: { enabled: true },
+      guides: { indentation: true },
+      unicodeHighlight: { ambiguousCharacters: false, invisibleCharacters: false },
+      smoothScrolling: true,
+      cursorSmoothCaretAnimation: 'on',
+      mouseWheelZoom: false,
+      fixedOverflowWidgets: true,
+      contextmenu: true,
+      padding: { top: 0 },
+    });
+
+    editor.onDidChangeCursorPosition(e => post({ type: 'cursor', line: e.position.lineNumber, column: e.position.column }));
+    editor.onDidChangeModelContent(() => {
+      const entry = models.get(activeId);
+      if (!entry) return;
+      const dirty = entry.model.getAlternativeVersionId() !== entry.savedVersion;
+      if (dirty !== entry.dirty) { entry.dirty = dirty; post({ type: 'dirty', id: activeId, dirty }); }
+      post({ type: 'changed', id: activeId });
+    });
+
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS, () => post({ type: 'command', name: 'save' }));
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyN, () => post({ type: 'command', name: 'newTab' }));
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyW, () => post({ type: 'command', name: 'closeTab' }));
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyB, () => post({ type: 'command', name: 'toggleSidebar' }));
+
+    // Ctrl + / Ctrl - : add or remove one indent (tab) on the current line or every selected line
+    const indent = () => editor.trigger('keyboard', 'editor.action.indentLines', null);
+    const outdent = () => editor.trigger('keyboard', 'editor.action.outdentLines', null);
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Equal, indent);                        // Ctrl + =
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.Equal, indent);  // Ctrl + (Shift) +
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.NumpadAdd, indent);                    // Ctrl + numpad +
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Minus, outdent);                       // Ctrl + -
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.NumpadSubtract, outdent);              // Ctrl + numpad -
+
+    const q = pending; pending = [];
+    q.forEach(handle);
+    post({ type: 'ready' });
+  });
+
+  if (host) host.addEventListener('message', e => {
+    const msg = typeof e.data === 'string' ? JSON.parse(e.data) : e.data;
+    if (!editor) pending.push(msg); else handle(msg);
+  });
+
+  function handle(msg) {
+    switch (msg.type) {
+      case 'open': {
+        let entry = models.get(msg.id);
+        if (!entry) {
+          const model = monaco.editor.createModel(msg.value || '', 'luau');
+          entry = { model, savedVersion: msg.dirty ? -1 : model.getAlternativeVersionId(), viewState: null, dirty: !!msg.dirty };
+          models.set(msg.id, entry);
+        }
+        if (msg.activate !== false) activate(msg.id);
+        break;
+      }
+      case 'activate': activate(msg.id); break;
+      case 'close': {
+        const entry = models.get(msg.id);
+        if (entry) { entry.model.dispose(); models.delete(msg.id); }
+        if (activeId === msg.id) { activeId = null; editor.setModel(null); }
+        break;
+      }
+      case 'setValue': {
+        const entry = models.get(msg.id);
+        if (entry) { entry.model.setValue(msg.value || ''); entry.savedVersion = entry.model.getAlternativeVersionId(); entry.dirty = false; }
+        break;
+      }
+      case 'markSaved': {
+        const entry = models.get(msg.id);
+        if (entry) { entry.savedVersion = entry.model.getAlternativeVersionId(); entry.dirty = false; post({ type: 'dirty', id: msg.id, dirty: false }); }
+        break;
+      }
+      case 'options': applyOptions(msg.options); break;
+      case 'theme': applyTheme(msg.theme); break;
+      case 'focus': editor.focus(); break;
+      case 'insert': editor.trigger('host', 'type', { text: msg.text }); break;
+    }
+  }
+
+  function activate(id) {
+    const cur = models.get(activeId);
+    if (cur) cur.viewState = editor.saveViewState();
+    const entry = models.get(id);
+    if (!entry) return;
+    activeId = id;
+    editor.setModel(entry.model);
+    if (entry.viewState) editor.restoreViewState(entry.viewState);
+    const p = editor.getPosition() || { lineNumber: 1, column: 1 };
+    post({ type: 'cursor', line: p.lineNumber, column: p.column });
+    editor.focus();
+  }
+
+  // Called from C# with ExecuteScriptAsync.
+  window.getValue = (id) => { const e = models.get(id || activeId); return e ? e.model.getValue() : ''; };
+  window.getAll = () => { const o = {}; models.forEach((v, k) => o[k] = v.model.getValue()); return o; };
+
+  function applyOptions(o) {
+    const map = (v, table) => table[v] ?? v;
+    editor.updateOptions({
+      fontSize: o.fontSize,
+      fontFamily: o.fontFamily,
+      tabSize: o.tabSize,
+      insertSpaces: o.insertSpaces,
+      wordWrap: map(o.wordWrap, { 'Off': 'off', 'On': 'on', 'Word Wrap Column': 'wordWrapColumn', 'Bounded': 'bounded' }),
+      renderWhitespace: map(o.renderWhitespace, { 'None': 'none', 'Boundary': 'boundary', 'Selection': 'selection', 'Trailing': 'trailing', 'All': 'all' }),
+      minimap: { enabled: o.minimapEnabled, side: (o.minimapSide || 'Right').toLowerCase() },
+      cursorStyle: map(o.cursorStyle, { 'Line': 'line', 'Block': 'block', 'Underline': 'underline', 'Line Thin': 'line-thin', 'Block Outline': 'block-outline', 'Underline Thin': 'underline-thin' }),
+      cursorBlinking: map(o.cursorBlinking, { 'Blink': 'blink', 'Smooth': 'smooth', 'Phase': 'phase', 'Expand': 'expand', 'Solid': 'solid' }),
+    });
+    models.forEach(e => e.model.updateOptions({ tabSize: o.tabSize, insertSpaces: o.insertSpaces }));
+  }
+
+  function applyTheme(t) {
+    const c = t.colors, k = t.tokens;
+    const strip = (h) => (h || '#cccccc').replace('#', '');
+    document.body.style.background = c['editor.background'];
+    monaco.editor.defineTheme('volt', {
+      base: t.dark ? 'vs-dark' : 'vs',
+      inherit: true,
+      rules: [
+        { token: '', foreground: strip(c['editor.foreground']) },
+        { token: 'comment', foreground: strip(k.comment) },
+        { token: 'keyword', foreground: strip(k.keyword) },
+        { token: 'string', foreground: strip(k.string) },
+        { token: 'string.escape', foreground: strip(k.constant) },
+        { token: 'number', foreground: strip(k.number) },
+        { token: 'function', foreground: strip(k.function) },
+        { token: 'variable', foreground: strip(k.variable) },
+        { token: 'constant', foreground: strip(k.constant) },
+        { token: 'builtin', foreground: strip(k.constant) },
+        { token: 'type', foreground: strip(k.type) },
+        { token: 'operator', foreground: strip(k.operator) },
+        { token: 'delimiter', foreground: strip(c['editor.foreground']) },
+      ],
+      colors: Object.assign({
+        'editor.lineHighlightBorder': c['editor.lineHighlightBackground'],
+        'editorGutter.background': c['editor.background'],
+        'minimap.background': c['editor.background'],
+        'editorOverviewRuler.border': t.dark ? '#232323' : '#E5E5E5',
+        'editorWidget.background': t.dark ? '#171717' : '#F3F3F3',
+        'editorWidget.border': t.dark ? '#2A2A2A' : '#D6D6D6',
+        'editorSuggestWidget.background': t.dark ? '#171717' : '#F3F3F3',
+        'editorSuggestWidget.border': t.dark ? '#2A2A2A' : '#D6D6D6',
+        'editorHoverWidget.background': t.dark ? '#171717' : '#F3F3F3',
+        'menu.background': t.dark ? '#171717' : '#F3F3F3',
+        'menu.border': t.dark ? '#2A2A2A' : '#D6D6D6',
+        'focusBorder': '#00000000',
+      }, c),
+    });
+    monaco.editor.setTheme('volt');
+  }
+
+  function registerLuau() {
+    monaco.languages.register({ id: 'luau', extensions: ['.lua', '.luau', '.txt'] });
+    monaco.languages.setLanguageConfiguration('luau', {
+      comments: { lineComment: '--', blockComment: ['--[[', ']]'] },
+      brackets: [['{', '}'], ['[', ']'], ['(', ')']],
+      autoClosingPairs: [
+        { open: '{', close: '}' }, { open: '[', close: ']' }, { open: '(', close: ')' },
+        { open: '"', close: '"', notIn: ['string'] }, { open: "'", close: "'", notIn: ['string'] }, { open: '`', close: '`', notIn: ['string'] },
+      ],
+      surroundingPairs: [{ open: '{', close: '}' }, { open: '[', close: ']' }, { open: '(', close: ')' }, { open: '"', close: '"' }, { open: "'", close: "'" }],
+      indentationRules: {
+        increaseIndentPattern: /^((?!(\-\-)).)*((\b(else|function|then|do|repeat)\b((?!\b(end|until)\b).)*)|(\{\s*))$/,
+        decreaseIndentPattern: /^\s*((\b(elseif|else|end|until)\b)|(\})|(\)))/,
+      },
+      folding: { markers: { start: /^\s*--\s*#?region\b/, end: /^\s*--\s*#?endregion\b/ } },
+    });
+
+    monaco.languages.setMonarchTokensProvider('luau', {
+      defaultToken: '',
+      keywords: ['and', 'break', 'do', 'else', 'elseif', 'end', 'for', 'function', 'if', 'in', 'local', 'not', 'or',
+                 'repeat', 'return', 'then', 'until', 'while', 'continue'],
+      constants: ['true', 'false', 'nil'],
+      builtins: ['game', 'workspace', 'script', 'self', 'Enum', 'shared', '_G', 'plugin'],
+      tokenizer: {
+        root: [
+          [/--\[(=*)\[/, { token: 'comment', next: '@longComment.$1' }],
+          [/--.*$/, 'comment'],
+          [/\[(=*)\[/, { token: 'string', next: '@longString.$1' }],
+          [/"/, { token: 'string', next: '@dq' }],
+          [/'/, { token: 'string', next: '@sq' }],
+          [/`/, { token: 'string', next: '@bt' }],
+          [/0[xX][0-9a-fA-F_]+/, 'number'],
+          [/0[bB][01_]+/, 'number'],
+          [/\d[\d_]*(\.[\d_]*)?([eE][+-]?\d+)?/, 'number'],
+          [/\.\d+([eE][+-]?\d+)?/, 'number'],
+          [/[a-zA-Z_]\w*(?=\s*[\(\{"'`])/, { cases: { '@keywords': 'keyword', '@constants': 'constant', '@builtins': 'builtin', '@default': 'function' } }],
+          [/[a-zA-Z_]\w*/, { cases: { '@keywords': 'keyword', '@constants': 'constant', '@builtins': 'builtin', '~[A-Z]': 'type', '@default': 'variable' } }],
+          [/[{}()\[\]]/, '@brackets'],
+          [/\.\.\.?/, 'operator'],
+          [/[;,.:]/, 'delimiter'],
+          [/[+\-*\/%^#=<>~&|]+/, 'operator'],
+          [/\s+/, 'white'],
+        ],
+        longComment: [
+          [/\](=*)\]/, { cases: { '$1==$S2': { token: 'comment', next: '@pop' }, '@default': 'comment' } }],
+          [/[^\]]+/, 'comment'],
+          [/./, 'comment'],
+        ],
+        longString: [
+          [/\](=*)\]/, { cases: { '$1==$S2': { token: 'string', next: '@pop' }, '@default': 'string' } }],
+          [/[^\]]+/, 'string'],
+          [/./, 'string'],
+        ],
+        dq: [[/[^\\"]+/, 'string'], [/\\./, 'string.escape'], [/"/, { token: 'string', next: '@pop' }]],
+        sq: [[/[^\\']+/, 'string'], [/\\./, 'string.escape'], [/'/, { token: 'string', next: '@pop' }]],
+        bt: [[/[^\\`]+/, 'string'], [/\\./, 'string.escape'], [/`/, { token: 'string', next: '@pop' }]],
+      },
+    });
+  }
+</script>
+</body>
+</html>
